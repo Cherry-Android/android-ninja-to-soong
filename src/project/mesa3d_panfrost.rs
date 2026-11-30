@@ -10,6 +10,7 @@ pub struct Mesa3DPanFrost {
 
 const DEFAULTS: &str = "mesa3d-panfrost-defaults";
 const RAW_DEFAULTS: &str = "mesa3d-panfrost-raw-defaults";
+const API_LEVEL_DEFAULTS: &str = "mesa3d-panfrost-api-level-defaults";
 
 impl Mesa3DPanFrost {
     fn clean_gen_deps(
@@ -188,7 +189,19 @@ impl Project for Mesa3DPanFrost {
             .add_raw_suffix(&format!(
                 r#"
 cc_defaults {{
+    name: "{API_LEVEL_DEFAULTS}",
+    product_variables: {{
+        platform_sdk_version: {{
+            cflags: ["-DANDROID_API_LEVEL=%d"],
+        }},
+    }},
+}}
+
+cc_defaults {{
     name: "{RAW_DEFAULTS}",
+    defaults: [
+        "{API_LEVEL_DEFAULTS}",
+    ],
     header_libs: [
         "libdrm_headers",
     ],
@@ -198,11 +211,6 @@ cc_defaults {{
     static_libs: [
         "libperfetto_client_experimental"
     ],
-    product_variables: {{
-        platform_sdk_version: {{
-            cflags: ["-DANDROID_API_LEVEL=%d"],
-        }},
-    }},
 }}
 "#
             ))
@@ -381,6 +389,8 @@ cc_defaults {{
 
         let module = if mesa_shared_libs.iter().any(|lib| target.ends_with(lib)) {
             module.add_prop("defaults", SoongProp::VecStr(vec![String::from(DEFAULTS)]))
+        } else if path_str.ends_with(".a") || path_str.ends_with(".so") {
+            module.add_prop("defaults", SoongProp::VecStr(vec![String::from(API_LEVEL_DEFAULTS)]),)
         } else {
             module
         };
